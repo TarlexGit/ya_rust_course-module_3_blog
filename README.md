@@ -12,6 +12,19 @@ blog-project/
 └── blog-wasm     — WASM-фронтенд для браузера (wasm-bindgen + gloo-net)
 ```
 
+### инструкция для быстрого старта
+в проекте присутствует файл для дебаггера VSCode .vscode/tasks.json.
+для быстрого старта проекта можно использовать команды:
+- docker-up - запустить docker compose
+- docker-down - остановить docker compose
+- docker-reset - остановить и удалить контейнеры и перезапустить docker compose
+- cargo-build-workspace - собрать весь workspace
+- cargo-check-workspace - проверить весь workspace
+- wasm-pack-build - собрать WASM-фронтенд
+
+`Так же после запуска основного сервера можно будет перейти на http://localhost:8080/ и посмотреть на доступные endpoints, протестировать их через curl или браузер.`
+
+
 ### blog-server
 
 Clean architecture:
@@ -148,6 +161,11 @@ wasm-pack build --target web
 # Запуск локального HTTP-сервера
 python3 -m http.server 8000
 ```
+
+Будет выглядеть так:
+
+![WASM-фронтенд](./docs/wasm-frontend.png)
+
 
 Откройте `http://localhost:8000` в браузере.
 

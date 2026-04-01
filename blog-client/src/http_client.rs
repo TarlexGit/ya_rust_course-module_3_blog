@@ -122,9 +122,7 @@ impl HttpBlogClient {
             return Ok(());
         }
 
-        let status = resp.status().as_u16();
-        let message = resp.text().await.unwrap_or_default();
-        Err(BlogClientError::ServerError { status, message })
+        map_http_error(resp).await
     }
 
     pub async fn list_posts(
@@ -151,15 +149,19 @@ async fn handle_response<T: serde::de::DeserializeOwned>(
         return Ok(body);
     }
 
+    map_http_error(resp).await
+}
+
+async fn map_http_error<T>(resp: reqwest::Response) -> Result<T, BlogClientError> {
     let status = resp.status().as_u16();
     let message = resp.text().await.unwrap_or_default();
 
-    if status == 404 {
-        return Err(BlogClientError::NotFound);
+    match status {
+        400 => Err(BlogClientError::InvalidRequest(message)),
+        401 => Err(BlogClientError::Unauthorized),
+        403 => Err(BlogClientError::Forbidden),
+        404 => Err(BlogClientError::NotFound),
+        409 => Err(BlogClientError::AlreadyExists),
+        _ => Err(BlogClientError::ServerError { status, message }),
     }
-    if status == 401 {
-        return Err(BlogClientError::Unauthorized);
-    }
-
-    Err(BlogClientError::ServerError { status, message })
 }

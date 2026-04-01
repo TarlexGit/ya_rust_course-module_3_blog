@@ -22,3 +22,17 @@ pub struct UpdatePostRequest {
     pub title: String,
     pub content: String,
 }
+
+impl Post {
+    pub fn new(title: String, content: String, author_id: i64) -> Self {
+        let now = Utc::now();
+        Self {
+            id: 0,
+            title,
+            content,
+            author_id,
+            created_at: now,
+            updated_at: now,
+        }
+    }
+}

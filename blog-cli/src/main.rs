@@ -120,7 +120,13 @@ async fn run() -> Result<()> {
             print_post(&post);
         }
         Commands::Update { id, title, content } => {
-            let content = content.unwrap_or_default();
+            let content = match content {
+                Some(content) => content,
+                None => {
+                    let existing = client.get_post(id).await?;
+                    existing.content
+                }
+            };
             let post = client.update_post(id, &title, &content).await?;
             println!("Post updated:");
             print_post(&post);

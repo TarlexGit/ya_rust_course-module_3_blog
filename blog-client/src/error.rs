@@ -20,6 +20,12 @@ pub enum BlogClientError {
     #[error("Unauthorized: no token set")]
     Unauthorized,
 
+    #[error("Forbidden")]
+    Forbidden,
+
+    #[error("Already exists")]
+    AlreadyExists,
+
     #[error("Request error: {0}")]
     InvalidRequest(String),
 

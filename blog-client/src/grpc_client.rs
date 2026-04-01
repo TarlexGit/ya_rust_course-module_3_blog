@@ -1,6 +1,7 @@
 use tonic::metadata::MetadataValue;
 use tonic::transport::Channel;
 use tonic::Request;
+use tonic::Code;
 
 use crate::error::BlogClientError;
 use crate::proto::blog_service_client::BlogServiceClient;
@@ -34,7 +35,12 @@ impl GrpcBlogClient {
             password: password.to_string(),
         });
 
-        let response = self.client.register(request).await?.into_inner();
+        let response = self
+            .client
+            .register(request)
+            .await
+            .map_err(map_grpc_error)?
+            .into_inner();
         Ok(proto_auth_to_model(response))
     }
 
@@ -48,7 +54,12 @@ impl GrpcBlogClient {
             password: password.to_string(),
         });
 
-        let response = self.client.login(request).await?.into_inner();
+        let response = self
+            .client
+            .login(request)
+            .await
+            .map_err(map_grpc_error)?
+            .into_inner();
         Ok(proto_auth_to_model(response))
     }
 
@@ -65,14 +76,22 @@ impl GrpcBlogClient {
         });
         add_auth_metadata(&mut request, token)?;
 
-        let response = client.create_post(request).await?.into_inner();
+        let response = client
+            .create_post(request)
+            .await
+            .map_err(map_grpc_error)?
+            .into_inner();
         response.post.map(proto_post_to_model).ok_or(BlogClientError::NotFound)
     }
 
     pub async fn get_post(&self, id: i64) -> Result<Post, BlogClientError> {
         let mut client = self.client.clone();
         let request = Request::new(proto::GetPostRequest { id });
-        let response = client.get_post(request).await?.into_inner();
+        let response = client
+            .get_post(request)
+            .await
+            .map_err(map_grpc_error)?
+            .into_inner();
         response.post.map(proto_post_to_model).ok_or(BlogClientError::NotFound)
     }
 
@@ -91,7 +110,11 @@ impl GrpcBlogClient {
         });
         add_auth_metadata(&mut request, token)?;
 
-        let response = client.update_post(request).await?.into_inner();
+        let response = client
+            .update_post(request)
+            .await
+            .map_err(map_grpc_error)?
+            .into_inner();
         response.post.map(proto_post_to_model).ok_or(BlogClientError::NotFound)
     }
 
@@ -100,7 +123,10 @@ impl GrpcBlogClient {
         let mut request = Request::new(proto::DeletePostRequest { id });
         add_auth_metadata(&mut request, token)?;
 
-        client.delete_post(request).await?;
+        client
+            .delete_post(request)
+            .await
+            .map_err(map_grpc_error)?;
         Ok(())
     }
 
@@ -111,7 +137,11 @@ impl GrpcBlogClient {
     ) -> Result<ListPostsResponse, BlogClientError> {
         let mut client = self.client.clone();
         let request = Request::new(proto::ListPostsRequest { limit, offset });
-        let response = client.list_posts(request).await?.into_inner();
+        let response = client
+            .list_posts(request)
+            .await
+            .map_err(map_grpc_error)?
+            .into_inner();
 
         Ok(ListPostsResponse {
             posts: response.posts.into_iter().map(proto_post_to_model).collect(),
@@ -157,5 +187,16 @@ fn proto_post_to_model(p: proto::Post) -> Post {
         author_id: p.author_id,
         created_at: p.created_at,
         updated_at: p.updated_at,
+    }
+}
+
+fn map_grpc_error(status: tonic::Status) -> BlogClientError {
+    match status.code() {
+        Code::InvalidArgument => BlogClientError::InvalidRequest(status.message().to_string()),
+        Code::Unauthenticated => BlogClientError::Unauthorized,
+        Code::PermissionDenied => BlogClientError::Forbidden,
+        Code::NotFound => BlogClientError::NotFound,
+        Code::AlreadyExists => BlogClientError::AlreadyExists,
+        _ => BlogClientError::Grpc(status),
     }
 }

@@ -53,7 +53,9 @@ async fn main() -> anyhow::Result<()> {
     let jwt_service_http = jwt_service.clone();
 
     let grpc_handle = tokio::spawn(async move {
-        let addr = "0.0.0.0:50051".parse().unwrap();
+        let addr = "0.0.0.0:50051"
+            .parse()
+            .map_err(|e| anyhow::anyhow!("Invalid gRPC bind address: {}", e))?;
         let grpc_service = BlogGrpcService::new(
             auth_service_grpc,
             blog_service_grpc,

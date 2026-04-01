@@ -236,7 +236,10 @@ async fn create_post(
     blog_service: web::Data<Arc<BlogService>>,
     body: web::Json<CreatePostRequest>,
 ) -> HttpResponse {
-    let user = req.extensions().get::<AuthenticatedUser>().cloned().unwrap();
+    let Some(user) = req.extensions().get::<AuthenticatedUser>().cloned() else {
+        error!("Create post: missing authenticated user in request extensions");
+        return HttpResponse::Unauthorized().json(serde_json::json!({"error": "Unauthorized"}));
+    };
     info!(user_id = user.user_id, username = %user.username, "Create post request");
 
     match blog_service.create_post(&body.title, &body.content, user.user_id).await {
@@ -273,7 +276,10 @@ async fn update_post(
     path: web::Path<i64>,
     body: web::Json<UpdatePostRequest>,
 ) -> HttpResponse {
-    let user = req.extensions().get::<AuthenticatedUser>().cloned().unwrap();
+    let Some(user) = req.extensions().get::<AuthenticatedUser>().cloned() else {
+        error!("Update post: missing authenticated user in request extensions");
+        return HttpResponse::Unauthorized().json(serde_json::json!({"error": "Unauthorized"}));
+    };
     info!(user_id = user.user_id, username = %user.username, post_id = *path, "Update post request");
     let id = path.into_inner();
 
@@ -299,7 +305,10 @@ async fn delete_post(
     blog_service: web::Data<Arc<BlogService>>,
     path: web::Path<i64>,
 ) -> HttpResponse {
-    let user = req.extensions().get::<AuthenticatedUser>().cloned().unwrap();
+    let Some(user) = req.extensions().get::<AuthenticatedUser>().cloned() else {
+        error!("Delete post: missing authenticated user in request extensions");
+        return HttpResponse::Unauthorized().json(serde_json::json!({"error": "Unauthorized"}));
+    };
     info!(user_id = user.user_id, username = %user.username, post_id = *path, "Delete post request");
     let id = path.into_inner();
 
