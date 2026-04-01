@@ -1,0 +1,13 @@
+[package]
+name = "blog-cli"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+blog-client = { path = "../blog-client" }
+
+clap = { version = "4", features = ["derive"] }
+tokio = { workspace = true }
+dotenvy = "0.15"
+chrono = { workspace = true }
+anyhow = { workspace = true }

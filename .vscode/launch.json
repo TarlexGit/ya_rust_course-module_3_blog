@@ -1,0 +1,114 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "lldb",
+            "request": "launch",
+            "name": "Debug blog-server",
+            "cargo": {
+                "args": ["build", "--bin=blog-server", "--package=blog-server"],
+                "filter": {
+                    "name": "blog-server",
+                    "kind": "bin"
+                }
+            },
+            "args": [],
+            "cwd": "${workspaceFolder}",
+            "envFile": "${workspaceFolder}/.env",
+            "env": {
+                "RUST_LOG": "info,blog_server=debug"
+            },
+            "preLaunchTask": "docker-up"
+        },
+        {
+            "type": "lldb",
+            "request": "launch",
+            "name": "Debug blog-cli (register)",
+            "cargo": {
+                "args": ["build", "--bin=blog-cli", "--package=blog-cli"],
+                "filter": {
+                    "name": "blog-cli",
+                    "kind": "bin"
+                }
+            },
+            "args": [
+                "register",
+                "--username", "testuser",
+                "--email", "test@example.com",
+                "--password", "password123"
+            ],
+            "cwd": "${workspaceFolder}"
+        },
+        {
+            "type": "lldb",
+            "request": "launch",
+            "name": "Debug blog-cli (login)",
+            "cargo": {
+                "args": ["build", "--bin=blog-cli", "--package=blog-cli"],
+                "filter": {
+                    "name": "blog-cli",
+                    "kind": "bin"
+                }
+            },
+            "args": [
+                "login",
+                "--username", "testuser",
+                "--password", "password123"
+            ],
+            "cwd": "${workspaceFolder}"
+        },
+        {
+            "type": "lldb",
+            "request": "launch",
+            "name": "Debug blog-cli (create post)",
+            "cargo": {
+                "args": ["build", "--bin=blog-cli", "--package=blog-cli"],
+                "filter": {
+                    "name": "blog-cli",
+                    "kind": "bin"
+                }
+            },
+            "args": [
+                "create",
+                "--title", "Test Post",
+                "--content", "Hello from debugger"
+            ],
+            "cwd": "${workspaceFolder}"
+        },
+        {
+            "type": "lldb",
+            "request": "launch",
+            "name": "Debug blog-cli (list posts)",
+            "cargo": {
+                "args": ["build", "--bin=blog-cli", "--package=blog-cli"],
+                "filter": {
+                    "name": "blog-cli",
+                    "kind": "bin"
+                }
+            },
+            "args": ["list"],
+            "cwd": "${workspaceFolder}"
+        },
+        {
+            "type": "lldb",
+            "request": "launch",
+            "name": "Debug blog-cli (custom args)",
+            "cargo": {
+                "args": ["build", "--bin=blog-cli", "--package=blog-cli"],
+                "filter": {
+                    "name": "blog-cli",
+                    "kind": "bin"
+                }
+            },
+            "args": ["${input:cliArgs}"],
+            "cwd": "${workspaceFolder}"
+        }
+    ],
+    "inputs": [
+        {
+            "id": "cliArgs",
+            "type": "promptString",
+            "description": "Arguments for blog-cli (e.g. 'get --id 1')"
+        }
+    ]
+}

@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blog App</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 800px; margin: 0 auto; padding: 20px;
+            background: #f5f5f5; color: #333;
+        }
+        h1 { text-align: center; margin-bottom: 20px; }
+        .card {
+            background: #fff; border-radius: 8px; padding: 20px;
+            margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .hidden { display: none !important; }
+        label { display: block; margin-bottom: 4px; font-weight: 600; }
+        input, textarea {
+            width: 100%; padding: 8px 12px; margin-bottom: 12px;
+            border: 1px solid #ddd; border-radius: 4px; font-size: 14px;
+        }
+        textarea { min-height: 80px; resize: vertical; }
+        button {
+            padding: 8px 16px; border: none; border-radius: 4px;
+            cursor: pointer; font-size: 14px; margin-right: 8px;
+            background: #4a90d9; color: #fff;
+        }
+        button:hover { background: #357abd; }
+        button.danger { background: #d9534f; }
+        button.danger:hover { background: #c9302c; }
+        button.secondary { background: #6c757d; }
+        button.secondary:hover { background: #5a6268; }
+        .status-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 16px; padding: 10px 16px;
+            background: #e8f4e8; border-radius: 4px;
+        }
+        .status-bar.guest { background: #fff3cd; }
+        .error {
+            background: #f8d7da; color: #721c24; padding: 10px;
+            border-radius: 4px; margin-bottom: 12px;
+        }
+        .success {
+            background: #d4edda; color: #155724; padding: 10px;
+            border-radius: 4px; margin-bottom: 12px;
+        }
+        .post-item {
+            border-bottom: 1px solid #eee; padding: 12px 0;
+        }
+        .post-item:last-child { border-bottom: none; }
+        .post-item h3 { margin-bottom: 4px; }
+        .post-item .meta { font-size: 12px; color: #888; margin-bottom: 8px; }
+        .post-actions { margin-top: 8px; }
+        .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+        .tabs button { flex: 1; }
+        .tabs button.active { background: #357abd; }
+        .edit-form { margin-top: 12px; }
+    </style>
+</head>
+<body>
+    <h1>Blog</h1>
+
+    <div id="status-bar" class="status-bar guest">
+        <span id="status-text">Not logged in</span>
+        <div>
+            <button id="logout-btn" class="danger hidden" onclick="doLogout()">Logout</button>
+        </div>
+    </div>
+
+    <div id="message"></div>
+
+    <!-- Auth section -->
+    <div id="auth-section">
+        <div class="tabs">
+            <button id="tab-login" class="active" onclick="showTab('login')">Login</button>
+            <button id="tab-register" onclick="showTab('register')">Register</button>
+        </div>
+
+        <div id="login-form" class="card">
+            <label>Username</label>
+            <input type="text" id="login-username" placeholder="username">
+            <label>Password</label>
+            <input type="password" id="login-password" placeholder="password">
+            <button onclick="doLogin()">Login</button>
+        </div>
+
+        <div id="register-form" class="card hidden">
+            <label>Username</label>
+            <input type="text" id="reg-username" placeholder="username">
+            <label>Email</label>
+            <input type="email" id="reg-email" placeholder="email@example.com">
+            <label>Password</label>
+            <input type="password" id="reg-password" placeholder="password">
+            <button onclick="doRegister()">Register</button>
+        </div>
+    </div>
+
+    <!-- Create post section -->
+    <div id="create-section" class="card hidden">
+        <h2>New Post</h2><br>
+        <label>Title</label>
+        <input type="text" id="post-title" placeholder="Post title">
+        <label>Content</label>
+        <textarea id="post-content" placeholder="Write your post..."></textarea>
+        <button onclick="doCreatePost()">Publish</button>
+    </div>
+
+    <!-- Posts list -->
+    <div class="card">
+        <h2>Posts</h2>
+        <div id="posts-list"><p>Loading...</p></div>
+    </div>
+
+    <script type="module">
+        import init, { BlogApp } from './pkg/blog_wasm.js';
+
+        let app;
+
+        async function initialize() {
+            console.log('[blog-wasm] initialize start');
+            await init();
+            app = new BlogApp();
+            window.app = app;
+            console.log('[blog-wasm] wasm initialized, authenticated=', app.is_authenticated());
+            updateUI();
+            loadPosts();
+        }
+
+        window.updateUI = function() {
+            const bar = document.getElementById('status-bar');
+            const text = document.getElementById('status-text');
+            const logoutBtn = document.getElementById('logout-btn');
+            const authSection = document.getElementById('auth-section');
+            const createSection = document.getElementById('create-section');
+
+            if (app.is_authenticated()) {
+                bar.classList.remove('guest');
+                const user = app.get_current_user();
+                text.textContent = user ? `Logged in as ${user.username}` : 'Logged in';
+                logoutBtn.classList.remove('hidden');
+                authSection.classList.add('hidden');
+                createSection.classList.remove('hidden');
+            } else {
+                bar.classList.add('guest');
+                text.textContent = 'Not logged in';
+                logoutBtn.classList.add('hidden');
+                authSection.classList.remove('hidden');
+                createSection.classList.add('hidden');
+            }
+        };
+
+        window.showTab = function(tab) {
+            document.getElementById('login-form').classList.toggle('hidden', tab !== 'login');
+            document.getElementById('register-form').classList.toggle('hidden', tab !== 'register');
+            document.getElementById('tab-login').classList.toggle('active', tab === 'login');
+            document.getElementById('tab-register').classList.toggle('active', tab === 'register');
+        };
+
+        window.showMessage = function(text, isError) {
+            const el = document.getElementById('message');
+            el.className = isError ? 'error' : 'success';
+            el.textContent = text;
+            el.classList.remove('hidden');
+            setTimeout(() => { el.textContent = ''; el.className = ''; }, 4000);
+        };
+
+        window.doLogin = async function() {
+            const username = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value.trim();
+            if (!username || !password) { showMessage('Fill in all fields', true); return; }
+            try {
+                console.log('[blog-wasm] login attempt', { username });
+                await app.login(username, password);
+                showMessage('Logged in successfully!', false);
+                updateUI();
+                loadPosts();
+            } catch (e) {
+                console.error('[blog-wasm] login failed', e);
+                showMessage(String(e), true);
+            }
+        };
+
+        window.doRegister = async function() {
+            const username = document.getElementById('reg-username').value.trim();
+            const email = document.getElementById('reg-email').value.trim();
+            const password = document.getElementById('reg-password').value.trim();
+            if (!username || !email || !password) { showMessage('Fill in all fields', true); return; }
+            try {
+                console.log('[blog-wasm] register attempt', { username, email });
+                await app.register(username, email, password);
+                showMessage('Registered successfully!', false);
+                updateUI();
+                loadPosts();
+            } catch (e) {
+                console.error('[blog-wasm] register failed', e);
+                showMessage(String(e), true);
+            }
+        };
+
+        window.doLogout = function() {
+            app.logout();
+            updateUI();
+            loadPosts();
+            showMessage('Logged out', false);
+        };
+
+        window.doCreatePost = async function() {
+            const title = document.getElementById('post-title').value.trim();
+            const content = document.getElementById('post-content').value.trim();
+            if (!title || !content) { showMessage('Title and content are required', true); return; }
+            try {
+                console.log('[blog-wasm] create post', { titleLength: title.length, contentLength: content.length });
+                await app.create_post(title, content);
+                document.getElementById('post-title').value = '';
+                document.getElementById('post-content').value = '';
+                showMessage('Post created!', false);
+                loadPosts();
+            } catch (e) {
+                console.error('[blog-wasm] create post failed', e);
+                showMessage(String(e), true);
+            }
+        };
+
+        window.loadPosts = async function() {
+            try {
+                console.log('[blog-wasm] load posts');
+                const data = await app.load_posts();
+                console.log('[blog-wasm] posts loaded', { count: data?.posts?.length ?? 0 });
+                renderPosts(data);
+            } catch (e) {
+                console.error('[blog-wasm] load posts failed', e);
+                document.getElementById('posts-list').innerHTML = '<p>Failed to load posts.</p>';
+            }
+        };
+
+        function renderPosts(data) {
+            const container = document.getElementById('posts-list');
+            if (!data.posts || data.posts.length === 0) {
+                container.innerHTML = '<p>No posts yet.</p>';
+                return;
+            }
+            const currentUser = app.is_authenticated() ? app.get_current_user() : null;
+            const currentUserId = currentUser ? currentUser.id : -1;
+
+            container.innerHTML = data.posts.map(post => {
+                const isAuthor = post.author_id === currentUserId;
+                const actions = isAuthor ? `
+                    <div class="post-actions">
+                        <button class="secondary" onclick="startEdit(${post.id})">Edit</button>
+                        <button class="danger" onclick="doDeletePost(${post.id})">Delete</button>
+                    </div>
+                    <div id="edit-${post.id}" class="edit-form hidden">
+                        <input type="text" id="edit-title-${post.id}" value="${escapeHtml(post.title)}">
+                        <textarea id="edit-content-${post.id}">${escapeHtml(post.content)}</textarea>
+                        <button onclick="doUpdatePost(${post.id})">Save</button>
+                        <button class="secondary" onclick="cancelEdit(${post.id})">Cancel</button>
+                    </div>
+                ` : '';
+
+                return `<div class="post-item">
+                    <h3>${escapeHtml(post.title)}</h3>
+                    <div class="meta">Author ID: ${post.author_id} | ${new Date(post.created_at).toLocaleString()}</div>
+                    <p>${escapeHtml(post.content)}</p>
+                    ${actions}
+                </div>`;
+            }).join('');
+        }
+
+        window.startEdit = function(id) {
+            console.log('[blog-wasm] start edit', { id });
+            document.getElementById(`edit-${id}`).classList.remove('hidden');
+        };
+
+        window.cancelEdit = function(id) {
+            console.log('[blog-wasm] cancel edit', { id });
+            document.getElementById(`edit-${id}`).classList.add('hidden');
+        };
+
+        window.doUpdatePost = async function(id) {
+            const titleEl = document.getElementById(`edit-title-${id}`);
+            const contentEl = document.getElementById(`edit-content-${id}`);
+            if (!titleEl || !contentEl) {
+                console.error('[blog-wasm] edit form elements not found', { id });
+                showMessage(`Edit form not found for post ${id}`, true);
+                return;
+            }
+            const title = titleEl.value.trim();
+            const content = contentEl.value.trim();
+            if (!title || !content) { showMessage('Title and content are required', true); return; }
+            try {
+                console.log('[blog-wasm] update post', { id, titleLength: title.length, contentLength: content.length });
+                await app.update_post(toI64(id), title, content);
+                showMessage('Post updated!', false);
+                cancelEdit(id);
+                loadPosts();
+            } catch (e) {
+                console.error('[blog-wasm] update post failed', { id, error: e });
+                showMessage(String(e), true);
+            }
+        };
+
+        window.doDeletePost = async function(id) {
+            if (!confirm('Delete this post?')) return;
+            try {
+                console.log('[blog-wasm] delete post', { id });
+                await app.delete_post(toI64(id));
+                showMessage('Post deleted.', false);
+                loadPosts();
+            } catch (e) {
+                console.error('[blog-wasm] delete post failed', { id, error: e });
+                showMessage(String(e), true);
+            }
+        };
+
+        function toI64(value) {
+            if (typeof value === 'bigint') return value;
+            if (typeof value === 'number') return BigInt(value);
+            if (typeof value === 'string') return BigInt(value);
+            throw new TypeError(`Cannot convert ${value} to i64(BigInt)`);
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+                      .replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+        }
+
+        initialize();
+    </script>
+</body>
+</html>

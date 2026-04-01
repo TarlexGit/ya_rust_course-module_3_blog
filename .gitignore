@@ -1,0 +1,10 @@
+target/
+.env
+.blog_token
+.sqlx/
+*.swp
+*.swo
+*~
+pkg/
+blog-wasm/pkg/
+node_modules/
